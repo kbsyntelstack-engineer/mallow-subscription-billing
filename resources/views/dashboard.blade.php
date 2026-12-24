@@ -91,7 +91,7 @@
                 <h2>System status</h2>
                 <ul>
                     <li>Plan pricing cache: {{ $system['cache'] }}, TTL {{ $system['pricing_ttl_hours'] }} h</li>
-                    <li>Aggregation: queued every 10 min, {{ $system['customers_per_job'] }} customers per job</li>
+                    <li>Aggregation: queued every 2 min, {{ $system['customers_per_job'] }} customers per job</li>
                     <li>Usage endpoint: {{ $system['rate_limit'] }} requests/min per API key</li>
                 </ul>
             </section>

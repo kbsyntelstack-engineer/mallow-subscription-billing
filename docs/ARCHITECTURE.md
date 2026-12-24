@@ -3,7 +3,7 @@
 ## Overview
 
 ```
-POST /usage ──> usage_events ──(every 10 min, queued chunks)──> daily_usages ──> dashboard
+POST /usage ──> usage_events ───(every 2 min, queued chunks)──> daily_usages ──> dashboard
                      │                                               │
                      └──────(recomputed when a cycle is billed)──────┴──> invoice + lines
 ```
@@ -155,7 +155,7 @@ It keeps its data in a JSON file and its sessions in memory, which is enough for
 
 ## Known limits
 
-- The dashboard can be up to ten minutes behind the events.
+- The dashboard can be up to two minutes behind the events.
 - Projections assume steady usage. Early in a cycle they rest on few days and swing more.
 - There is no way to correct a wrong usage event or credit an invoice yet. Events are append-only, so a correction should become an adjustment record, not an edit.
 - Merchants and users are created by seeder or console. There is no sign-up.

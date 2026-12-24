@@ -92,7 +92,7 @@ A client that produces more than that should add up its calls and send them in o
 
 | Command | Schedule | Purpose |
 |---|---|---|
-| `usage:aggregate` | every 10 minutes | Queue the roll-up of raw events into daily totals |
+| `usage:aggregate` | every 2 minutes | Queue the roll-up of raw events into daily totals |
 | `billing:run` | hourly | Queue renewals and invoices that are due |
 | `merchant:configure {merchant}` | | Show or change a merchant's terms (below) |
 | `merchant:issue-key {merchant} {name}` | | Issue an API key |
