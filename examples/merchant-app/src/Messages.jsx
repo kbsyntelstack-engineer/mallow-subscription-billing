@@ -57,11 +57,12 @@ export function Messages({ usage, onUsed }) {
                 <section className="card">
                     <h2>This cycle</h2>
                     <Meter usage={usage} />
+                    <Paused paused={data?.paused} waiting={waiting} />
                 </section>
                 <section className="card">
                     <h2>Traffic test</h2>
-                    <p>Sends 150 separate messages at once, more than the billing service accepts in a minute.</p>
-                    <Progress counts={data?.counts} paused={data?.paused} />
+                    <p>Sends 150 separate messages at once, more than the billing service accepts in a minute. What it refuses is not sent again.</p>
+                    <TestResult result={data?.trafficTest} />
                     {test.error && <p className="problem" role="alert">{test.error}</p>}
                     <button className="quiet" disabled={test.busy || waiting > 0} onClick={() => test.run()}>Send 150 messages</button>
                 </section>
@@ -92,7 +93,20 @@ function Sent({ message }) {
     );
 }
 
-function Progress({ counts, paused }) {
+function TestResult({ result }) {
+    if (!result) return null;
+
+    return (
+        <div className="notice" role="status">
+            <p><strong>{number(result.counted)}</strong> counted</p>
+            <p><strong>{number(result.refused)}</strong> refused, not sent again</p>
+            {result.waiting > 0 && <p>{number(result.waiting)} still to be sent</p>}
+        </div>
+    );
+}
+
+/** Ordinary messages are never given up: they wait and are reported later. */
+function Paused({ paused, waiting }) {
     const [now, setNow] = useState(Date.now());
 
     useEffect(() => {
@@ -102,15 +116,10 @@ function Progress({ counts, paused }) {
         return () => clearInterval(timer);
     }, [paused]);
 
-    if (!counts?.waiting) return null;
+    if (!paused || waiting === 0) return null;
 
-    const seconds = paused ? Math.max(0, Math.ceil((new Date(paused.until) - now) / 1000)) : 0;
+    const seconds = Math.max(0, Math.ceil((new Date(paused.until) - now) / 1000));
+    const reason = paused.reason === 'rate_limit' ? 'The rate limit is reached (429)' : 'The billing service cannot be reached';
 
-    return (
-        <div className="notice" role="status">
-            <p><strong>{number(counts.waiting)}</strong> waiting to be counted</p>
-            {paused?.reason === 'rate_limit' && <p>The rate limit is reached (429). The rest follows by itself in {seconds} s.</p>}
-            {paused?.reason === 'unavailable' && <p>The billing service cannot be reached. Trying again in {seconds} s.</p>}
-        </div>
-    );
+    return <p className="notice" role="status">{reason}. {number(waiting)} waiting, next try in {seconds} s.</p>;
 }

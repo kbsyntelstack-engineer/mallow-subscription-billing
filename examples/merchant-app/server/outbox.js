@@ -64,6 +64,14 @@ export class Outbox {
             await this.billing.recordUsage(Outbox.event(message));
             message.status = 'counted';
         } catch (error) {
+            if (error.status === 429 && message.trafficTest) {
+                // The test shows what the limit refuses, so it does not try again.
+                message.status = 'refused';
+                message.error = 'Refused by the rate limit (429).';
+
+                return null;
+            }
+
             if (error.status === 429) return { reason: 'rate_limit', seconds: error.retryAfter ?? 60 };
             if (error.status === 0 || error.status >= 500) return { reason: 'unavailable', seconds: RETRY_SECONDS };
 

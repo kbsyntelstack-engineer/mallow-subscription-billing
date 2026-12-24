@@ -56,6 +56,17 @@ test('at the rate limit it waits as long as the API asks, and loses nothing', as
     assert.equal(outbox.pausedUntil, null);
 });
 
+test('a traffic test does not send again what the rate limit refused', async () => {
+    const messages = ['a', 'b', 'c'].map((id) => ({ ...message(id), trafficTest: 'test-1' }));
+    const { outbox, calls, pauses } = setUp(messages, [null, new BillingError(429, 'slow down', { retryAfter: 42 })]);
+
+    await outbox.wake();
+
+    assert.equal(calls.length, 3);
+    assert.deepEqual(pauses, []);
+    assert.deepEqual(messages.map((m) => m.status), ['counted', 'refused', 'counted']);
+});
+
 test('a final refusal is not repeated and does not block the others', async () => {
     const messages = [message('a'), message('b')];
     const { outbox, calls } = setUp(messages, [new BillingError(422, 'No subscription.')]);

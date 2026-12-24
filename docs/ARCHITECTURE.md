@@ -140,7 +140,7 @@ The cache store is Redis (`CACHE_STORE`). Any other Laravel store works too, but
 `examples/merchant-app` shows how a merchant would integrate. Three decisions matter:
 
 - **The API key stays on the Node.js server.** The browser talks only to the product, which decides from the session whose data it may ask for.
-- **Usage goes through an outbox.** A message is stored first and reported afterwards, with its id as the idempotency key. After a lost response, an outage or a restart it is simply reported again. At the rate limit the outbox waits as long as `Retry-After` says.
+- **Usage goes through an outbox.** A message is stored first and reported afterwards, with its id as the idempotency key. After a lost response, an outage or a restart it is simply reported again. At the rate limit the outbox waits as long as `Retry-After` says. Only the traffic test gives up at the limit, to make its effect visible.
 - **Sign-up fails as a whole if billing is down**, so there are no accounts without a billing customer.
 
 It keeps its data in a JSON file and its sessions in memory, which is enough for a sample but not for production.
@@ -149,7 +149,7 @@ It keeps its data in a JSON file and its sessions in memory, which is enough for
 
 - The merchant always comes from the API key or the signed-in user, never from the request. Every query starts from that merchant, and records of other merchants answer `404`.
 - API keys are random and stored only as a SHA-256 hash.
-- Rate limits: two separate ones per API key, for usage and for all other endpoints; sign-in per email address and IP address.
+- Rate limits: two separate ones per API key, for usage and for all other endpoints; sign-in per email address and IP address. `EnforceRateLimit` decides on the atomically increased counter, so parallel requests cannot slip past a limit together.
 - Web pages have CSRF protection, a content security policy and escaped output.
 - Destructive migration commands are blocked in production.
 

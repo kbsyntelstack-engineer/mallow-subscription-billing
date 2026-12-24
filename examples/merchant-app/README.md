@@ -30,5 +30,5 @@ To work on the code, run `npm run dev:server` and `npm run dev:client` in two te
 ## What to try
 
 - **Report again** on a sent message reports the same usage twice. It is counted once.
-- **Send 150 messages** exceeds the billing API's limit of 120 requests a minute. The rest waits and follows by itself.
+- **Send 150 messages** exceeds the billing API's limit of 120 requests a minute. 120 are counted, 30 are refused and, in this test only, not sent again. Ordinary messages wait and are reported later.
 - **Stop the billing application**, send a message, and start it again. The message is counted then.

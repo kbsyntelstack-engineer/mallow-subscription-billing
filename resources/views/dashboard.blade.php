@@ -46,17 +46,19 @@
         <div>
             <section class="panel">
                 <h2>Top {{ config('billing.dashboard.top_customers') }} customers by usage this month</h2>
+                <p class="note">{{ number_format($dashboard['subscribed_customers']) }} subscribed {{ Str::plural('customer', $dashboard['subscribed_customers']) }}</p>
                 <table>
-                    <thead><tr><th>Customer</th><th class="num">Units</th><th class="num">Allowance used this cycle</th></tr></thead>
+                    <thead><tr><th>Customer</th><th class="num">Units</th><th class="num">Included units</th><th class="num">Allowance used this cycle</th></tr></thead>
                     <tbody>
                     @forelse ($dashboard['top_customers'] as $customer)
                         <tr>
                             <td><a href="{{ route('customers.show', $customer['customer_id']) }}">{{ $customer['name'] }}</a></td>
                             <td class="num">{{ number_format($customer['units']) }}</td>
+                            <td class="num">{{ $customer['included_units'] === null ? 'n/a' : number_format($customer['included_units']) }}</td>
                             <td class="num">{{ $customer['allowance_used_percent'] === null ? 'n/a' : $customer['allowance_used_percent'].'%' }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="3">No usage recorded this month.</td></tr>
+                        <tr><td colspan="4">No usage recorded this month.</td></tr>
                     @endforelse
                     </tbody>
                 </table>

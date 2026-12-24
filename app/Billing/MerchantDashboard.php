@@ -52,8 +52,11 @@ final class MerchantDashboard
             'as_of' => now()->toIso8601String(),
             'current_cycle' => $cycle['summary'],
             'active_plans' => $cycle['plans'],
+            // A customer has one running subscription at most, so nobody is counted twice.
+            'subscribed_customers' => array_sum(array_column($cycle['plans'], 'subscribers')),
             'top_customers' => $top->map(fn (array $row) => [
                 ...$row,
+                'included_units' => $cycle['allowance_units'][$row['customer_id']] ?? null,
                 'allowance_used_percent' => $cycle['allowance_percent'][$row['customer_id']] ?? null,
             ])->all(),
             'churn_risk' => $this->churnRisk($merchant, $today),
@@ -87,8 +90,8 @@ final class MerchantDashboard
      * The projection extends the running segment at its average daily usage so
      * far and prices the result exactly like an invoice would.
      *
-     * @param  list<int>  $customerIds  customers to report the allowance percentage for
-     * @return array{summary: array<string, mixed>, plans: list<array<string, mixed>>, allowance_percent: array<int, float|null>}
+     * @param  list<int>  $customerIds  customers to report the allowance for
+     * @return array{summary: array<string, mixed>, plans: list<array<string, mixed>>, allowance_units: array<int, int>, allowance_percent: array<int, float|null>}
      */
     private function currentCycles(Merchant $merchant, CarbonImmutable $today, array $customerIds): array
     {
@@ -154,6 +157,7 @@ final class MerchantDashboard
                 'projected_overage_revenue' => Money::fromMinor($projected),
             ],
             'plans' => $plans,
+            'allowance_units' => array_map(fn (array $c) => $c['included'], $perCustomer),
             'allowance_percent' => array_map(
                 fn (array $c) => $c['included'] > 0 ? round($c['used'] / $c['included'] * 100, 1) : null,
                 $perCustomer,

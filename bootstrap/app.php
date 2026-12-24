@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AuthenticateMerchant;
+use App\Http\Middleware\EnforceRateLimit;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -20,6 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
         $middleware->redirectUsersTo('/dashboard');
+
+        $middleware->alias(['throttle' => EnforceRateLimit::class]);
 
         // Laravel moves the throttle forward in the pipeline. The rate limit is
         // per API key, so the key has to be resolved before it.

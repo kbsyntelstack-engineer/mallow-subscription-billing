@@ -27,6 +27,8 @@ php artisan schedule:work
 
 Open http://localhost:8000 and sign in as `admin@acme.test` / `password`. The second tenant, `admin@globex.test` / `password`, is empty and demonstrates isolation.
 
+`php artisan serve` answers one request at a time on Windows. To try out the rate limit, stop it and run `node examples/serve.mjs`, which uses four PHP processes on the same port. Then `node examples/rate-limit-check.mjs` sends 150 events and checks that only 120 are counted.
+
 ### The sample product
 
 [`examples/merchant-app`](examples/merchant-app) is a small messaging product (React and Node.js) of the merchant Acme Corp. Its customers sign up, choose a plan, send messages and see their bill, all through this API. It needs Node.js 20.12 or newer, and the billing application running:

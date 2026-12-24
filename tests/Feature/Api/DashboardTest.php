@@ -22,6 +22,8 @@ class DashboardTest extends BillingTestCase
         $this->dashboard()
             ->assertJsonPath('data.top_customers.*.units', [60, 50, 40, 30, 20])
             ->assertJsonPath('data.top_customers.0.name', 'Customer 60')
+            ->assertJsonPath('data.subscribed_customers', 6)
+            ->assertJsonPath('data.top_customers.0.included_units', 3000)
             ->assertJsonPath('data.top_customers.0.allowance_used_percent', 2);
     }
 

@@ -33,7 +33,7 @@ export function createApp({ store, billing, outbox }) {
     /** Express 4 does not catch rejected promises. */
     const handle = (action) => (req, res, next) => Promise.resolve(action(req, res)).catch(next);
 
-    const send = (account, body, recipients) => {
+    const send = (account, body, recipients, extra = {}) => {
         const message = {
             id: randomUUID(),
             accountId: account.id,
@@ -42,6 +42,7 @@ export function createApp({ store, billing, outbox }) {
             recipients,
             sentAt: new Date().toISOString(),
             status: 'waiting',
+            ...extra,
         };
         store.data.messages.push(message);
 
@@ -120,11 +121,17 @@ export function createApp({ store, billing, outbox }) {
 
     app.get('/api/messages', (req, res) => {
         const mine = store.data.messages.filter((message) => message.accountId === req.account.id);
-        const count = (status) => mine.filter((message) => message.status === status).length;
+        const count = (messages) => {
+            const having = (status) => messages.filter((message) => message.status === status).length;
+
+            return { waiting: having('waiting'), counted: having('counted'), refused: having('refused') };
+        };
+        const lastTest = mine.findLast((message) => message.trafficTest)?.trafficTest;
 
         res.json({
             latest: mine.slice(-20).reverse(),
-            counts: { waiting: count('waiting'), counted: count('counted'), refused: count('refused') },
+            counts: count(mine),
+            trafficTest: lastTest ? count(mine.filter((message) => message.trafficTest === lastTest)) : null,
             paused: outbox.pausedUntil && { until: outbox.pausedUntil, reason: outbox.pauseReason },
         });
     });
@@ -143,9 +150,11 @@ export function createApp({ store, billing, outbox }) {
         res.status(202).json(message);
     }));
 
-    /** Many separate events at once, to show how the rate limit is handled. */
+    /** More separate events at once than the rate limit allows. What it refuses is not sent again. */
     app.post('/api/messages/traffic-test', (req, res) => {
-        for (let i = 1; i <= TRAFFIC_TEST_MESSAGES; i++) send(req.account, `Traffic test ${i}`, 1);
+        const trafficTest = randomUUID();
+
+        for (let i = 1; i <= TRAFFIC_TEST_MESSAGES; i++) send(req.account, `Traffic test ${i}`, 1, { trafficTest });
 
         store.save();
         outbox.wake();

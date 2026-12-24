@@ -68,7 +68,7 @@ nav button[aria-current="true"] { color: var(--ink); box-shadow: 0 2px 0 var(--g
 .status.waiting { color: var(--orange); }
 .status.refused { color: var(--red); }
 .card { border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
-.notice { background: #fdf1e4; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; }
+.notice { background: #fdf1e4; border-radius: 8px; padding: 10px 14px; margin: 12px 0; }
 .notice p { margin: 0; }
 .problem { color: var(--red); font-weight: 500; }
 
