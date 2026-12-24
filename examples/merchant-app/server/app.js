@@ -4,7 +4,6 @@ import { Accounts } from './accounts.js';
 import { BillingError } from './billing.js';
 import { Outbox } from './outbox.js';
 
-const COOKIE = 'session';
 const MAX_RECIPIENTS = 100_000;
 const TRAFFIC_TEST_MESSAGES = 150;
 
@@ -16,15 +15,17 @@ const text = (value, name, max) => {
     return trimmed;
 };
 
-export function createApp({ store, billing, outbox }) {
+/** @param cookie name of the session cookie; browsers share cookies between the merchants on one host */
+export function createApp({ store, billing, outbox, cookie = 'session' }) {
     const app = express();
     const accounts = new Accounts(store);
 
     app.disable('x-powered-by');
     app.use(express.json());
 
-    const tokenOf = (req) => /(?:^|;\s*)session=([a-f0-9]{64})/.exec(req.headers.cookie ?? '')?.[1];
-    const signIn = (res, account) => res.cookie(COOKIE, accounts.openSession(account), {
+    const sessionCookie = new RegExp(`(?:^|;\\s*)${cookie}=([a-f0-9]{64})`);
+    const tokenOf = (req) => sessionCookie.exec(req.headers.cookie ?? '')?.[1];
+    const signIn = (res, account) => res.cookie(cookie, accounts.openSession(account), {
         httpOnly: true,
         sameSite: 'strict',
         secure: process.env.NODE_ENV === 'production',
@@ -82,7 +83,7 @@ export function createApp({ store, billing, outbox }) {
 
     app.post('/api/logout', (req, res) => {
         accounts.closeSession(tokenOf(req));
-        res.clearCookie(COOKIE).status(204).end();
+        res.clearCookie(cookie).status(204).end();
     });
 
     // Everything below needs a signed-in customer and only ever uses that customer's id.

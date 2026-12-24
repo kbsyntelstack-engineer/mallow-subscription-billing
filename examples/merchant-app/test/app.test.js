@@ -40,6 +40,7 @@ test('signing up creates a billing customer and a session', async () => {
     assert.equal(response.status, 201);
     assert.match(response.headers.get('set-cookie'), /HttpOnly; SameSite=Strict/);
     assert.equal(billing.created.at(-1).externalId, store.data.accounts.at(-1).id);
+    assert.match(billing.created.at(-1).externalId, /^cus_[0-9a-f]{8}$/);
     assert.deepEqual(await (await call('/me', null, cookie)).json(), { company: 'one', email: 'one@example.test' });
     assert.equal((await call('/me')).status, 401);
 });

@@ -1,6 +1,9 @@
-import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
+import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 
 const hash = (password, salt) => scryptSync(password, salt, 32).toString('hex');
+
+/** Short enough to read out, e.g. cus_9f3a61c4. Billing refuses a duplicate, so one can never be reused by accident. */
+const newId = () => `cus_${randomBytes(4).toString('hex')}`;
 
 /** Accounts and sessions. Sessions live in memory and end when the server restarts. */
 export class Accounts {
@@ -17,7 +20,7 @@ export class Accounts {
     build({ company, email, password }) {
         const salt = randomBytes(16).toString('hex');
 
-        return { id: randomUUID(), company, email: email.toLowerCase(), salt, password: hash(password, salt), customerId: null };
+        return { id: newId(), company, email: email.toLowerCase(), salt, password: hash(password, salt), customerId: null };
     }
 
     add(account) {

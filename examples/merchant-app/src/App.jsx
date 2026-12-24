@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api } from './api.js';
 import { Billing } from './Billing.jsx';
 import { useApi } from './hooks.js';
+import { productName } from './merchant.js';
 import { Messages } from './Messages.jsx';
 import { Plans } from './Plans.jsx';
 import { Welcome } from './Welcome.jsx';
@@ -49,5 +50,5 @@ function Product({ me, onSignOut }) {
 }
 
 export function Logo() {
-    return <strong className="logo"><span aria-hidden="true" />Acme Messages</strong>;
+    return <strong className="logo"><span aria-hidden="true" />{productName}</strong>;
 }

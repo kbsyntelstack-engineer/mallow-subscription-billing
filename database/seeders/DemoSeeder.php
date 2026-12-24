@@ -27,6 +27,8 @@ class DemoSeeder extends Seeder
     /** Public knowledge, so this seeder refuses to run in production. */
     public const string API_KEY = 'mk_demo_acme_local_only_do_not_use_in_production';
 
+    public const string GLOBEX_API_KEY = 'mk_demo_globex_local_only_do_not_use_in_production';
+
     public function __construct(
         private readonly PlanCatalog $plans,
         private readonly SubscriptionManager $subscriptions,
@@ -59,21 +61,22 @@ class DemoSeeder extends Seeder
             $this->plans->create($acme, 'Scale', BillingInterval::Monthly, 1_499_900, 150_000, 50_000),
         ]);
 
-        // name, plan, subscribed after n days, units per day, factor for the current month
+        // name, email, plan, subscribed after n days, units per day, factor for the current month
         $customers = [
-            ['Beta Retail Pvt Ltd', $growth, 0, 1_900, 1.0],
-            ['Craft Foods Co.', $growth, 0, 1_450, 1.05],
-            ['Delta Mart', $growth, 0, 1_100, 1.0],
-            ['Nova Traders', $growth, 0, 900, 0.38],
-            ['QuickMart', $starter, 0, 400, 0.45],
-            ['Evergreen Labs', $starter, 12, 380, 1.0],
-            ['Falcon Logistics', $scale, 0, 4_600, 1.1],
-            ['Gita Textiles', $starter, 20, 290, 1.0],
-            ['Harbor Analytics', $starter, 5, 520, 1.1],
+            ['Beta Retail Pvt Ltd', 'accounts@betaretail.test', $growth, 0, 1_900, 1.0],
+            ['Craft Foods Co.', 'billing@craftfoods.test', $growth, 0, 1_450, 1.05],
+            ['Delta Mart', 'accounts@deltamart.test', $growth, 0, 1_100, 1.0],
+            ['Nova Traders', 'finance@novatraders.test', $growth, 0, 900, 0.38],
+            ['QuickMart', 'billing@quickmart.test', $starter, 0, 400, 0.45],
+            ['Evergreen Labs', 'accounts@evergreenlabs.test', $starter, 12, 380, 1.0],
+            ['Falcon Logistics', 'finance@falconlogistics.test', $scale, 0, 4_600, 1.1],
+            ['Gita Textiles', 'accounts@gitatextiles.test', $starter, 20, 290, 1.0],
+            ['Harbor Analytics', 'billing@harboranalytics.test', $starter, 5, 520, 1.1],
         ];
 
-        foreach ($customers as $i => [$name, $plan, $delay, $perDay, $factor]) {
-            $customer = $acme->customers()->create(['external_id' => sprintf('cust-%03d', $i + 1), 'name' => $name]);
+        foreach ($customers as [$name, $email, $plan, $delay, $perDay, $factor]) {
+            // The merchant's own id for the customer, in the form the sample product generates at sign-up.
+            $customer = $acme->customers()->create(['external_id' => 'cus_'.bin2hex(random_bytes(4)), 'name' => $name, 'email' => $email]);
             $from = $start->addDays($delay);
             $this->at($acme, $from, fn () => $this->subscriptions->subscribe($customer, $plan));
             $this->usage($acme, $customer, $from, $perDay, $factor);
@@ -82,15 +85,19 @@ class DemoSeeder extends Seeder
         // An upgrade in the middle of last month, so there is an invoice with two segments.
         $this->upgrade($acme, 'Harbor Analytics', $growth, $start->addMonth()->addDays(14));
 
-        // A second tenant, to demonstrate isolation.
+        // A second tenant, to demonstrate isolation. It has plans but no customers, so all
+        // that its dashboard shows is what its own customers do from now on.
         $globex = Merchant::create(['name' => 'Globex', 'currency' => 'USD', 'timezone' => 'America/New_York']);
         User::create(['merchant_id' => $globex->id, 'name' => 'Globex Admin', 'email' => 'admin@globex.test', 'password' => 'password']);
+        $this->keys->store($globex, 'Demo', self::GLOBEX_API_KEY);
+        $this->plans->create($globex, 'Team', BillingInterval::Monthly, 4_900, 5_000, 20_000);
+        $this->plans->create($globex, 'Business', BillingInterval::Monthly, 19_900, 25_000, 10_000);
 
         Artisan::call('usage:aggregate', ['--from' => $start->toDateString(), '--now' => true]);
         Artisan::call('billing:run', ['--now' => true]);
 
-        $this->command?->info('Sign in as admin@acme.test / password');
-        $this->command?->info('API key: '.self::API_KEY);
+        $this->command?->info('Sign in as admin@acme.test or admin@globex.test / password');
+        $this->command?->info('API keys: '.self::API_KEY.' and '.self::GLOBEX_API_KEY);
     }
 
     private function upgrade(Merchant $merchant, string $name, Plan $plan, CarbonImmutable $day): void
