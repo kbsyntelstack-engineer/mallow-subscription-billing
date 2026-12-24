@@ -31,14 +31,9 @@ class AggregateUsage extends Command
         }
 
         Merchant::query()->eachById(function (Merchant $merchant) use ($from) {
-            $oldest = now()->subHours($merchant->late_arrival_hours + 1);
+            $job = AggregateMerchantUsage::forOpenDays($merchant);
 
-            AggregateMerchantUsage::dispatch(
-                $merchant->id,
-                $from ?? $merchant->dayOf($oldest)->toDateString(),
-                // Tomorrow is included for events stamped slightly ahead around midnight.
-                $merchant->today()->addDays(2)->toDateString(),
-            );
+            dispatch($from === null ? $job : new AggregateMerchantUsage($merchant->id, $from, $job->until));
         });
 
         $this->info($this->option('now') ? 'Usage aggregated.' : 'Aggregation queued.');

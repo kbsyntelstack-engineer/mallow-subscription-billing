@@ -27,7 +27,27 @@ php artisan schedule:work
 
 Open http://localhost:8000 and sign in as `admin@acme.test` / `password`. The second tenant, `admin@globex.test` / `password`, is empty and demonstrates isolation.
 
+### The sample product
+
+[`examples/merchant-app`](examples/merchant-app) is a small messaging product (React and Node.js) of the merchant Acme Corp. Its customers sign up, choose a plan, send messages and see their bill, all through this API. It needs Node.js 20.12 or newer, and the billing application running:
+
+```sh
+cd examples/merchant-app
+npm install
+cp .env.example .env
+npm start                     # http://localhost:4000
+```
+
 The demo API key is `mk_demo_acme_local_only_do_not_use_in_production`. The seeder refuses to run when `APP_ENV=production`.
+
+## Screens
+
+| Screen | What you can do |
+|---|---|
+| Dashboard | See usage, projected overage and churn risk; update the totals at once (needs the queue worker) |
+| Plans | Create, rename, reprice and archive plans; see the price history |
+| Customers | Search and add customers; subscribe them, change their plan or cancel; see their usage and invoices |
+| Invoices | See how every amount was calculated |
 
 ## API
 
@@ -40,6 +60,7 @@ Base URL `/api/v1`. Authenticate with `Authorization: Bearer <api key>`. The key
 | `GET POST /plans`, `GET PATCH DELETE /plans/{id}` | Manage plans (`DELETE` archives) |
 | `GET POST /customers`, `GET /customers/{id}` | Manage customers |
 | `POST PUT DELETE /customers/{id}/subscription` | Subscribe, change plan, cancel |
+| `GET /customers/{id}/usage` | Usage and cost of the current cycle, up to this moment |
 | `GET /invoices`, `GET /invoices/{id}` | Read invoices |
 
 Recording usage:
@@ -75,7 +96,24 @@ A client that produces more than that should add up its calls and send them in o
 | `merchant:issue-key {merchant} {name}` | | Issue an API key |
 | `merchant:revoke-key {prefix}` | | Revoke an API key |
 
-Add `--now` to the first two to run them without the queue, which is handy in a demo. `usage:aggregate --from=2026-01-01` rebuilds older days.
+```sh
+php artisan usage:aggregate --now                          # run immediately, without the queue (also billing:run)
+php artisan usage:aggregate --from=2026-10-01 --now        # rebuild older days from the raw events
+php artisan billing:run --now
+php artisan merchant:issue-key 1 "Main app"                # prints the key once
+php artisan merchant:revoke-key mk_AbCdEfG                 # the first 10 characters of the key
+```
+
+Maintenance and troubleshooting:
+
+| Command | Purpose |
+|---|---|
+| `php artisan migrate:fresh --seed` | Delete **all data**, rebuild the database and create the demo data again |
+| `php artisan queue:restart` | Let workers finish and exit after a change of code or `.env`; start them again afterwards |
+| `php artisan queue:failed` | List jobs that used up all their attempts |
+| `php artisan queue:retry all` | Run the failed jobs again |
+| `php artisan cache:clear` | Empty the cache, e.g. after editing the database by hand |
+| `php artisan config:clear` | Remove a cached configuration, if a change of `.env` has no effect |
 
 ## Terms per merchant
 
@@ -90,6 +128,7 @@ These are stored on the merchant, so they can follow its sales agreement. New me
 ```sh
 php artisan merchant:configure 1                          # show
 php artisan merchant:configure 1 --usage-rate-limit=6000  # change, effective immediately
+php artisan merchant:configure 1 --api-rate-limit=600 --late-arrival-hours=48
 ```
 
 Each API key has two separate budgets, one for `POST /usage` and one for all other endpoints, so heavy usage traffic never blocks the dashboard. A merchant with several keys gets these limits for each of them. Only we can issue keys, so their number is part of the agreement too.
@@ -100,9 +139,16 @@ Merchants cannot change these themselves through the API. The chunk sizes of the
 
 ```sh
 php artisan test
+php artisan test --filter=InvoicingTest   # one class; the filter matches any test name containing the text
 ```
 
-The suite uses in-memory SQLite, so it needs no setup.
+The suite uses in-memory SQLite, so it needs no setup. The sample product has its own: `npm test` in `examples/merchant-app`.
+
+To repeat the measurements with 50 lakh events, on MySQL and in a database you can spare (it takes several minutes):
+
+```sh
+php artisan db:seed --class=LoadTestSeeder
+```
 
 ## Assumptions
 

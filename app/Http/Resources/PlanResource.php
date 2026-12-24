@@ -22,6 +22,7 @@ class PlanResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'billing_interval' => $this->billing_interval,
+            'currency' => $request->attributes->get('merchant')->currency,
             'base_price' => Money::fromMinor($pricing->basePriceMinor),
             'included_units' => $pricing->includedUnits,
             'overage_rate' => Money::fromMicros($pricing->overageRateMicros),

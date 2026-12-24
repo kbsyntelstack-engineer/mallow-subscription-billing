@@ -5,7 +5,18 @@
     $churn = $dashboard['churn_risk'];
     $money = fn (string $amount) => Money::display(Money::toMinor($amount), $merchant->currency);
 @endphp
-<x-layout title="Dashboard · {{ $merchant->name }}" :merchant="$merchant">
+<x-layout title="Dashboard · {{ $merchant->name }}" :merchant="$merchant" :reload-after="session('refreshing') ? 3 : null">
+    <div class="heading">
+        <p class="note">Totals as of {{ \Carbon\CarbonImmutable::parse($dashboard['as_of'])->setTimezone($merchant->timezone)->format('j M Y, H:i:s') }}</p>
+        @if (session('refreshing'))
+            <p class="note" role="status">Adding up the latest usage…</p>
+        @else
+            <form method="post" action="{{ route('dashboard.refresh') }}">
+                @csrf
+                <button class="secondary">Update totals now</button>
+            </form>
+        @endif
+    </div>
     <section class="cards">
         <article class="card usage">
             <h2>Current cycle usage</h2>
@@ -40,7 +51,7 @@
                     <tbody>
                     @forelse ($dashboard['top_customers'] as $customer)
                         <tr>
-                            <td>{{ $customer['name'] }}</td>
+                            <td><a href="{{ route('customers.show', $customer['customer_id']) }}">{{ $customer['name'] }}</a></td>
                             <td class="num">{{ number_format($customer['units']) }}</td>
                             <td class="num">{{ $customer['allowance_used_percent'] === null ? 'n/a' : $customer['allowance_used_percent'].'%' }}</td>
                         </tr>
@@ -61,7 +72,7 @@
                 <h2>Churn risk: usage down more than {{ config('billing.dashboard.churn_drop_percent') }}%</h2>
                 <ul>
                     @forelse ($churn['customers'] as $customer)
-                        <li><span>{{ $customer['name'] }}</span> <strong>{{ $customer['drop_percent'] }}% drop</strong></li>
+                        <li><a href="{{ route('customers.show', $customer['customer_id']) }}">{{ $customer['name'] }}</a> <strong>{{ $customer['drop_percent'] }}% drop</strong></li>
                     @empty
                         <li>No customers at risk.</li>
                     @endforelse
@@ -80,7 +91,6 @@
                     <li>Plan pricing cache: {{ $system['cache'] }}, TTL {{ $system['pricing_ttl_hours'] }} h</li>
                     <li>Aggregation: queued every 10 min, {{ $system['customers_per_job'] }} customers per job</li>
                     <li>Usage endpoint: {{ $system['rate_limit'] }} requests/min per API key</li>
-                    <li>Figures as of {{ \Carbon\CarbonImmutable::parse($dashboard['as_of'])->setTimezone($merchant->timezone)->format('j M Y, H:i') }}</li>
                 </ul>
             </section>
         </aside>

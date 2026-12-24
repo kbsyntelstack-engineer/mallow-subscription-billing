@@ -16,7 +16,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        $production = $this->app->isProduction();
+        $production = $this->app->environment('production');
 
         Date::use(CarbonImmutable::class);
         Model::shouldBeStrict(! $production);

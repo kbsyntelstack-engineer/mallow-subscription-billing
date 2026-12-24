@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\CustomerController;
+use App\Http\Controllers\Api\CustomerUsageController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\PlanController;
@@ -17,6 +18,7 @@ Route::middleware(AuthenticateMerchant::class)->name('api.')->whereNumber(['merc
 
         Route::apiResource('plans', PlanController::class);
         Route::apiResource('customers', CustomerController::class)->only(['index', 'store', 'show']);
+        Route::get('customers/{customer}/usage', [CustomerUsageController::class, 'show']);
         Route::apiResource('invoices', InvoiceController::class)->only(['index', 'show']);
 
         Route::post('customers/{customer}/subscription', [SubscriptionController::class, 'store']);

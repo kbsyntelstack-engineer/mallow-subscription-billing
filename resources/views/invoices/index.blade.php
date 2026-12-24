@@ -8,7 +8,7 @@
             @forelse ($invoices as $invoice)
                 <tr>
                     <td><a href="{{ route('invoices.show', $invoice) }}">{{ $invoice->displayNumber() }}</a></td>
-                    <td>{{ $invoice->customer->name }}</td>
+                    <td><a href="{{ route('customers.show', $invoice->customer_id) }}">{{ $invoice->customer->name }}</a></td>
                     <td>{{ $invoice->period_start->format('j M Y') }} to {{ $invoice->period_end->subDay()->format('j M Y') }}</td>
                     <td class="num">{{ Money::display($invoice->base_minor, $invoice->currency) }}</td>
                     <td class="num">{{ Money::display($invoice->overage_minor, $invoice->currency) }}</td>
@@ -19,9 +19,6 @@
             @endforelse
             </tbody>
         </table>
-        <p class="pages">
-            @if ($invoices->previousPageUrl()) <a href="{{ $invoices->previousPageUrl() }}">Newer</a> @endif
-            @if ($invoices->nextPageUrl()) <a href="{{ $invoices->nextPageUrl() }}">Older</a> @endif
-        </p>
+        <x-pages :of="$invoices"/>
     </section>
 </x-layout>

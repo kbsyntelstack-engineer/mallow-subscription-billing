@@ -16,7 +16,7 @@
                             {{ Money::display(intdiv($line->rate_micros, 10_000), $invoice->currency) }} × {{ $line->billed_days }}/{{ $line->cycle_days }} days
                         @else
                             {{ number_format($line->used_units) }} used, {{ number_format($line->included_units) }} included,
-                            {{ number_format($line->overage_units) }} over at {{ rtrim(rtrim(Money::fromMicros($line->rate_micros), '0'), '.') }} each
+                            {{ number_format($line->overage_units) }} over at {{ Money::rate($line->rate_micros) }} each
                         @endif
                     </td>
                     <td class="num">{{ Money::display($line->amount_minor, $invoice->currency) }}</td>

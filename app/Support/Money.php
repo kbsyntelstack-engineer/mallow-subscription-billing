@@ -31,6 +31,12 @@ final class Money
         return (string) BigDecimal::ofUnscaledValue($micros, 6);
     }
 
+    /** A rate for screens and form fields, without trailing zeros: "0.08". */
+    public static function rate(int $micros): string
+    {
+        return (string) BigDecimal::ofUnscaledValue($micros, 6)->strippedOfTrailingZeros();
+    }
+
     /** For screens, e.g. "₹42,600.00". INR uses lakh/crore grouping. */
     public static function display(int $minor, string $currency): string
     {

@@ -19,6 +19,7 @@ The write path only appends. Everything derived can be rebuilt from the events.
 | `CycleInvoicer` | Finished cycle to invoice, exactly once |
 | `PlanCatalog` | Plans, price versions and their cache |
 | `MerchantSettings` | The terms agreed with a merchant: rate limits and late window |
+| `CustomerUsage` | Usage and cost of one customer's current cycle, from the raw events |
 | `MerchantDashboard` | The dashboard figures, for API and web page |
 | `ApiKeys` | Issue, check and revoke merchant keys |
 
@@ -133,6 +134,16 @@ The unique index is the only mechanism. The event is inserted without looking fi
 **A stale entry cannot cause a wrong invoice.** A reader can still put an old value back just after it was invalidated. So two decisions are always read from the database: which price version a cycle gets, and when a cycle may be invoiced. The cache only answers "what does version 17 cost", and that never changes. In the same spirit, usage is never rejected on the word of the cache: a rejection is confirmed against the database first.
 
 The cache store is Redis (`CACHE_STORE`). Any other Laravel store works too, but with the `database` store a cached lookup is still a query. The cache only holds arrays, because `config/cache.php` rightly forbids unserialising objects.
+
+## The sample product
+
+`examples/merchant-app` shows how a merchant would integrate. Three decisions matter:
+
+- **The API key stays on the Node.js server.** The browser talks only to the product, which decides from the session whose data it may ask for.
+- **Usage goes through an outbox.** A message is stored first and reported afterwards, with its id as the idempotency key. After a lost response, an outage or a restart it is simply reported again. At the rate limit the outbox waits as long as `Retry-After` says.
+- **Sign-up fails as a whole if billing is down**, so there are no accounts without a billing customer.
+
+It keeps its data in a JSON file and its sessions in memory, which is enough for a sample but not for production.
 
 ## Security
 

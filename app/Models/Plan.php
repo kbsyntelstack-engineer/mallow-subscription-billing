@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\BillingInterval;
+use App\Enums\SubscriptionStatus;
 use App\Observers\PlanObserver;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -25,6 +26,12 @@ class Plan extends Model
     public function versions(): HasMany
     {
         return $this->hasMany(PlanVersion::class);
+    }
+
+    /** @return HasMany<Subscription, $this> */
+    public function activeSubscriptions(): HasMany
+    {
+        return $this->hasMany(Subscription::class)->where('status', SubscriptionStatus::Active);
     }
 
     /** @return HasOne<PlanVersion, $this> */

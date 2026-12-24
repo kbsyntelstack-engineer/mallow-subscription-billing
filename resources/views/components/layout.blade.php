@@ -1,9 +1,12 @@
-@props(['title', 'merchant' => null])
+@props(['title', 'merchant' => null, 'reloadAfter' => null])
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    @if ($reloadAfter)
+        <meta http-equiv="refresh" content="{{ $reloadAfter }}">
+    @endif
     <title>{{ $title }}</title>
     <link rel="stylesheet" href="{{ asset('css/billing.css') }}">
 </head>
@@ -12,8 +15,9 @@
     <header class="topbar">
         <strong>{{ $merchant->name }}</strong>
         <nav>
-            <a href="{{ route('dashboard') }}" @if (request()->routeIs('dashboard')) aria-current="page" @endif>Dashboard</a>
-            <a href="{{ route('invoices.index') }}" @if (request()->routeIs('invoices.*')) aria-current="page" @endif>Invoices</a>
+            @foreach (['dashboard' => 'Dashboard', 'plans.index' => 'Plans', 'customers.index' => 'Customers', 'invoices.index' => 'Invoices'] as $route => $label)
+                <a href="{{ route($route) }}" @if (request()->routeIs(Str::before($route, '.').'*')) aria-current="page" @endif>{{ $label }}</a>
+            @endforeach
         </nav>
         <form method="post" action="{{ route('logout') }}">
             @csrf
@@ -21,6 +25,14 @@
         </form>
     </header>
 @endif
-<main>{{ $slot }}</main>
+<main>
+    @if (session('status'))
+        <p class="notice" role="status">{{ session('status') }}</p>
+    @endif
+    @error('billing')
+        <p class="notice failed" role="alert">{{ $message }}</p>
+    @enderror
+    {{ $slot }}
+</main>
 </body>
 </html>
