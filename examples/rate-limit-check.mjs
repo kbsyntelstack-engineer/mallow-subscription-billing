@@ -3,12 +3,13 @@
  * ones, and checks that the dashboard total grows by the accepted ones only.
  *
  *     php artisan usage:aggregate --now        # start from up-to-date totals
- *     node examples/rate-limit-check.mjs [events]
+ *     node examples/rate-limit-check.mjs [events] [customer id]
  *
  * Needs the billing application on port 8000 with its demo data. Every accepted
- * event adds one unit to customer 1.
+ * event adds one unit to the customer, number 1 unless you name another.
  */
 const total = Number(process.argv[2] ?? 150);
+const customerId = Number(process.argv[3] ?? 1);
 const url = process.env.BILLING_API_URL ?? 'http://127.0.0.1:8000/api/v1';
 const key = process.env.BILLING_API_KEY ?? 'mk_demo_acme_local_only_do_not_use_in_production';
 const merchantId = process.env.BILLING_MERCHANT_ID ?? 1;
@@ -35,7 +36,7 @@ async function sendAll() {
             const response = await fetch(`${url}/usage`, {
                 method: 'POST',
                 headers: { ...headers, 'Idempotency-Key': `rate-limit-check-${run}-${next}` },
-                body: JSON.stringify({ customer_id: 1, units: 1 }),
+                body: JSON.stringify({ customer_id: customerId, units: 1 }),
             });
             await response.arrayBuffer();
             answers[response.status] = (answers[response.status] ?? 0) + 1;
@@ -53,7 +54,7 @@ async function check() {
     const { 201: accepted = 0, 429: refused = 0, ...others } = answers;
     const expected = before + accepted;
 
-    console.log(`Sent ${total} different events of 1 unit in ${seconds.toFixed(1)} s. Limit: ${limit} per minute.`);
+    console.log(`Sent ${total} different events of 1 unit for customer ${customerId} in ${seconds.toFixed(1)} s. Limit: ${limit} per minute.`);
     console.log(`  201 recorded: ${accepted}`);
     console.log(`  429 refused:  ${refused} (not sent again)`);
     for (const [status, count] of Object.entries(others)) console.log(`  ${status} unexpected: ${count}`);
