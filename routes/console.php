@@ -1,8 +1,9 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+// Keeps the dashboard at most ten minutes behind the raw events.
+Schedule::command('usage:aggregate')->everyTenMinutes()->withoutOverlapping()->onOneServer();
+
+// Hourly rather than nightly: midnight falls at a different hour for each merchant's time zone.
+Schedule::command('billing:run')->hourly()->withoutOverlapping()->onOneServer();
