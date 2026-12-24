@@ -1,567 +1,1356 @@
 {
-  "info": {
-    "name": "Usage Billing API",
-    "description": "Run the requests from top to bottom. The api_key variable holds the key created by the demo seeder.",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
-  },
-  "auth": {
-    "type": "bearer",
-    "bearer": [
-      {
-        "key": "token",
-        "value": "{{api_key}}",
-        "type": "string"
-      }
-    ]
-  },
-  "variable": [
-    {
-      "key": "base_url",
-      "value": "http://localhost:8000/api/v1"
-    },
-    {
-      "key": "api_key",
-      "value": "mk_demo_acme_local_only_do_not_use_in_production"
-    },
-    {
-      "key": "merchant_id",
-      "value": "1"
-    },
-    {
-      "key": "plan_id",
-      "value": ""
-    },
-    {
-      "key": "second_plan_id",
-      "value": ""
-    },
-    {
-      "key": "customer_id",
-      "value": ""
-    },
-    {
-      "key": "invoice_id",
-      "value": "1"
-    }
-  ],
-  "item": [
-    {
-      "name": "1. Setup",
-      "item": [
-        {
-          "name": "Create plan",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/plans",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman Basic {{$timestamp}}\",\n  \"billing_interval\": \"monthly\",\n  \"base_price\": \"999.00\",\n  \"included_units\": 1000,\n  \"overage_rate\": \"0.25\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 201', () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set('plan_id', pm.response.json().data.id);"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Create a second plan",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/plans",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman Pro {{$timestamp}}\",\n  \"billing_interval\": \"monthly\",\n  \"base_price\": \"2999.00\",\n  \"included_units\": 5000,\n  \"overage_rate\": \"0.10\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 201', () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set('second_plan_id', pm.response.json().data.id);"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "List plans",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/plans"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Create customer",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/customers",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"external_id\": \"postman-{{$guid}}\",\n  \"name\": \"Postman Customer\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 201', () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set('customer_id', pm.response.json().data.id);"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Subscribe",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/customers/{{customer_id}}/subscription",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"plan_id\": {{plan_id}}\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 201', () => pm.response.to.have.status(201));"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "2. Usage",
-      "item": [
-        {
-          "name": "Record usage",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{customer_id}}-first"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/usage",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"customer_id\": {{customer_id}},\n  \"units\": 250\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 201', () => pm.response.to.have.status(201));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Retry the same event (200, not counted again)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{customer_id}}-first"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/usage",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"customer_id\": {{customer_id}},\n  \"units\": 250\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Same key, different event (409)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{customer_id}}-first"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/usage",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"customer_id\": {{customer_id}},\n  \"units\": 999\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 409', () => pm.response.to.have.status(409));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Unique event (use the Runner to hit the rate limit)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/usage",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"customer_id\": {{customer_id}},\n  \"units\": 10\n}"
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "3. Plan change and price change",
-      "item": [
-        {
-          "name": "Change the customer's plan",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/customers/{{customer_id}}/subscription",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"plan_id\": {{second_plan_id}}\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Show customer with current cycle",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/customers/{{customer_id}}"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Change a plan's price (cache is invalidated)",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/plans/{{plan_id}}",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"base_price\": \"1099.00\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Show plan with the new price",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/plans/{{plan_id}}"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "4. Results",
-      "item": [
-        {
-          "name": "Dashboard",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/merchants/{{merchant_id}}/dashboard",
-            "description": "Run `php artisan usage:aggregate --now` first to include the usage recorded above."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "List invoices",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/invoices"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));",
-                  "pm.collectionVariables.set('invoice_id', pm.response.json().data[0].id);"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Show invoice",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/invoices/{{invoice_id}}"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Cancel the subscription",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/customers/{{customer_id}}/subscription"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    }
+ "info": {
+  "name": "Usage Billing API",
+  "description": "All endpoints of the API. Run the folders from top to bottom, or the whole collection with the Runner. Import docs/postman_environment.json as well and select it: it holds base_url, api_key and merchant_id, and the ids that the requests pass on to each other.",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "auth": {
+  "type": "bearer",
+  "bearer": [
+   {
+    "key": "token",
+    "value": "{{api_key}}",
+    "type": "string"
+   }
   ]
+ },
+ "event": [
+  {
+   "listen": "prerequest",
+   "script": {
+    "type": "text/javascript",
+    "exec": [
+     "if (! pm.environment.get('base_url')) {",
+     "    throw new Error('Select the environment \"Usage Billing - Local\" at the top right first.');",
+     "}"
+    ]
+   }
+  }
+ ],
+ "item": [
+  {
+   "name": "1. Plans",
+   "description": "A plan has a name and a billing interval. Prices are versioned: repricing never changes a running cycle.",
+   "item": [
+    {
+     "name": "Create plan",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+         "if (pm.response.code === 201) pm.environment.set('plan_id', pm.response.json().data.id);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/plans",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "plans"
+       ]
+      },
+      "description": "billing_interval: monthly, quarterly or yearly. Prices are decimal strings.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"Postman Basic {{$timestamp}}\",\n  \"billing_interval\": \"monthly\",\n  \"base_price\": \"999.00\",\n  \"included_units\": 1000,\n  \"overage_rate\": \"0.25\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Create a second plan",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+         "if (pm.response.code === 201) pm.environment.set('second_plan_id', pm.response.json().data.id);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/plans",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "plans"
+       ]
+      },
+      "description": "Used later for the plan change.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"Postman Pro {{$timestamp}}\",\n  \"billing_interval\": \"monthly\",\n  \"base_price\": \"2999.00\",\n  \"included_units\": 5000,\n  \"overage_rate\": \"0.10\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "List plans",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/plans",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "plans"
+       ]
+      },
+      "description": "50 per page; add ?page=2 for the next."
+     },
+     "response": []
+    },
+    {
+     "name": "Get plan",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/plans/{{plan_id}}",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "plans",
+        "{{plan_id}}"
+       ]
+      },
+      "description": ""
+     },
+     "response": []
+    },
+    {
+     "name": "Update plan (new price)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+         "pm.test(\"New price is returned at once\", () => { pm.expect(pm.response.json().data.base_price).to.eql('1099.00'); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PATCH",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/plans/{{plan_id}}",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "plans",
+        "{{plan_id}}"
+       ]
+      },
+      "description": "Any of name, base_price, included_units, overage_rate. A new price adds a version, which subscribers get at their next renewal.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"base_price\": \"1099.00\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "2. Customers",
+   "description": "",
+   "item": [
+    {
+     "name": "Create customer",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+         "if (pm.response.code === 201) pm.environment.set('customer_id', pm.response.json().data.id);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/customers",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "customers"
+       ]
+      },
+      "description": "external_id is the customer's id in the merchant's own system. email is optional.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"external_id\": \"postman-{{$guid}}\",\n  \"name\": \"Postman Customer\",\n  \"email\": \"customer@example.test\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "List customers",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/customers",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "customers"
+       ]
+      },
+      "description": "50 per page; follow links.next."
+     },
+     "response": []
+    },
+    {
+     "name": "Get customer",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/customers/{{customer_id}}",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "customers",
+        "{{customer_id}}"
+       ]
+      },
+      "description": ""
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "3. Subscriptions",
+   "description": "A customer has at most one active subscription, so it is addressed through the customer.",
+   "item": [
+    {
+     "name": "Subscribe",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/customers/{{customer_id}}/subscription",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "customers",
+        "{{customer_id}}",
+        "subscription"
+       ]
+      },
+      "description": "Starts today. The first cycle is prorated.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"plan_id\": {{plan_id}}\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Subscribe again (409)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+         "pm.test(\"Code is already_subscribed\", () => { pm.expect(pm.response.json().code).to.eql('already_subscribed'); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/customers/{{customer_id}}/subscription",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "customers",
+        "{{customer_id}}",
+        "subscription"
+       ]
+      },
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"plan_id\": {{plan_id}}\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Change plan",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/customers/{{customer_id}}/subscription",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "customers",
+        "{{customer_id}}",
+        "subscription"
+       ]
+      },
+      "description": "Takes effect today.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"plan_id\": {{second_plan_id}}\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Change to the same plan (422)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+         "pm.test(\"Code is same_plan\", () => { pm.expect(pm.response.json().code).to.eql('same_plan'); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/customers/{{customer_id}}/subscription",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "customers",
+        "{{customer_id}}",
+        "subscription"
+       ]
+      },
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"plan_id\": {{second_plan_id}}\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "4. Usage",
+   "description": "Limited per API key, by default to 120 requests per minute. To see the 429, send 'Record usage' more than 120 times with the Collection Runner, or lower the limit first: php artisan merchant:configure 1 --usage-rate-limit=5",
+   "item": [
+    {
+     "name": "Record usage",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.environment.set('event_key', 'postman-' + pm.variables.replaceIn('{{$guid}}'));"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Idempotency-Key",
+        "value": "{{event_key}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/usage",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "usage"
+       ]
+      },
+      "description": "Sends a new Idempotency-Key each time. occurred_at is optional and defaults to now.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"customer_id\": {{customer_id}},\n  \"units\": 250\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Retry the same event (200)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+         "pm.test(\"Marked as a replay\", () => { pm.response.to.have.header('Idempotent-Replayed', 'true'); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Idempotency-Key",
+        "value": "{{event_key}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/usage",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "usage"
+       ]
+      },
+      "description": "The same key and event as 'Record usage': answered with the original, not counted again.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"customer_id\": {{customer_id}},\n  \"units\": 250\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Same key, different event (409)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+         "pm.test(\"Code is idempotency_conflict\", () => { pm.expect(pm.response.json().code).to.eql('idempotency_conflict'); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Idempotency-Key",
+        "value": "{{event_key}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/usage",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "usage"
+       ]
+      },
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"customer_id\": {{customer_id}},\n  \"units\": 999\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Record usage with a time",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.variables.set('occurred_at', new Date().toISOString());"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Idempotency-Key",
+        "value": "postman-{{$guid}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/usage",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "usage"
+       ]
+      },
+      "description": "occurred_at must be ISO 8601 with an offset, e.g. 2026-12-24T10:15:00+05:30.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"customer_id\": {{customer_id}},\n  \"units\": 100,\n  \"occurred_at\": \"{{occurred_at}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Event too old (422)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+         "pm.test(\"Code is event_too_old\", () => { pm.expect(pm.response.json().code).to.eql('event_too_old'); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Idempotency-Key",
+        "value": "postman-{{$guid}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/usage",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "usage"
+       ]
+      },
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"customer_id\": {{customer_id}},\n  \"units\": 100,\n  \"occurred_at\": \"2020-01-01T10:00:00Z\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Unknown customer (404)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+         "pm.test(\"Code is unknown_customer\", () => { pm.expect(pm.response.json().code).to.eql('unknown_customer'); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Idempotency-Key",
+        "value": "postman-{{$guid}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/usage",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "usage"
+       ]
+      },
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"customer_id\": 999999999,\n  \"units\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Missing Idempotency-Key (422)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 422', () => pm.response.to.have.status(422));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/usage",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "usage"
+       ]
+      },
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"customer_id\": {{customer_id}},\n  \"units\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "5. Dashboard",
+   "description": "",
+   "item": [
+    {
+     "name": "Get dashboard",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+         "pm.test(\"Has all panels\", () => { pm.expect(pm.response.json().data).to.include.keys('current_cycle', 'active_plans', 'top_customers', 'churn_risk', 'daily_usage'); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/merchants/{{merchant_id}}/dashboard",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "merchants",
+        "{{merchant_id}}",
+        "dashboard"
+       ]
+      },
+      "description": "Run php artisan usage:aggregate --now first to include the usage recorded above."
+     },
+     "response": []
+    },
+    {
+     "name": "Another merchant's dashboard (404)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 404', () => pm.response.to.have.status(404));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/merchants/999999/dashboard",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "merchants",
+        "999999",
+        "dashboard"
+       ]
+      },
+      "description": ""
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "6. Invoices",
+   "description": "Created by php artisan billing:run after a cycle has ended. The demo data contains two finished months.",
+   "item": [
+    {
+     "name": "List invoices",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+         "pm.test(\"Remember the newest invoice\", () => { const list = pm.response.json().data; pm.expect(list, 'Seed the demo data first').to.not.be.empty; pm.environment.set('invoice_id', list[0].id); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/invoices",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "invoices"
+       ]
+      },
+      "description": "Newest first, 50 per page; follow links.next."
+     },
+     "response": []
+    },
+    {
+     "name": "List invoices of one customer",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/invoices?customer_id=9",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "invoices"
+       ],
+       "query": [
+        {
+         "key": "customer_id",
+         "value": "9"
+        }
+       ]
+      },
+      "description": "Customer 9 of the demo data, Harbor Analytics, changed plan in the middle of last month."
+     },
+     "response": []
+    },
+    {
+     "name": "Get invoice with its lines",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+         "pm.test(\"Lines add up to the total\", () => { const i = pm.response.json().data; const cents = v => Math.round(parseFloat(v) * 100); pm.expect(i.lines.reduce((sum, l) => sum + cents(l.amount), 0)).to.eql(cents(i.total)); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/invoices/{{invoice_id}}",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "invoices",
+        "{{invoice_id}}"
+       ]
+      },
+      "description": ""
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "7. Authentication",
+   "description": "",
+   "item": [
+    {
+     "name": "No API key (401)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 401', () => pm.response.to.have.status(401));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/plans",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "plans"
+       ]
+      },
+      "description": "",
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Wrong API key (401)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 401', () => pm.response.to.have.status(401));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/plans",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "plans"
+       ]
+      },
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "mk_wrong",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "8. Cancel and archive",
+   "description": "Last, because the requests above need the subscription and the plans.",
+   "item": [
+    {
+     "name": "Cancel subscription",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+         "pm.test(\"Is cancelled\", () => { pm.expect(pm.response.json().data.status).to.eql('cancelled'); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/customers/{{customer_id}}/subscription",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "customers",
+        "{{customer_id}}",
+        "subscription"
+       ]
+      },
+      "description": "Takes effect at the end of today; the cycle is prorated and invoiced."
+     },
+     "response": []
+    },
+    {
+     "name": "Archive plan",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/plans/{{plan_id}}",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "plans",
+        "{{plan_id}}"
+       ]
+      },
+      "description": "Takes no new subscribers; existing ones keep renewing."
+     },
+     "response": []
+    },
+    {
+     "name": "Archive the second plan",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/plans/{{second_plan_id}}",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "plans",
+        "{{second_plan_id}}"
+       ]
+      },
+      "description": ""
+     },
+     "response": []
+    }
+   ]
+  }
+ ]
 }

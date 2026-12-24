@@ -3,7 +3,7 @@
 A multi-tenant Laravel 13 backend. Merchants define plans, their customers subscribe and send usage events, and each finished billing cycle becomes an invoice: base price plus overage, prorated by day.
 
 - [Design decisions, scaling to 50 lakh+ events, caching](docs/ARCHITECTURE.md)
-- [Postman collection](docs/postman_collection.json)
+- Postman: [collection](docs/postman_collection.json) and [environment](docs/postman_environment.json); import both and select the environment
 - [Prompt log](prompts/)
 
 ## Run it
